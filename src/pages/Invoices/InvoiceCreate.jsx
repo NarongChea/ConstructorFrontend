@@ -1,3 +1,4 @@
+import CartItem from '../../components/CartItem.jsx'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
@@ -1176,143 +1177,13 @@ useEffect(() => {
                 <p className="text-5xl mb-3">🛒</p>
                 <p className="text-sm">ស្វែងរក ឬបន្ថែមទំនិញផ្ទាល់ខ្លួន</p>
               </div>
-            ) : cart.map((item, idx) => {
-              const vCurrency = item.variantCurrency || 'KHR'
-              const shownSubtotal = displayCurrency === 'BOTH'
-                ? item.subtotal
-                : toDisplay(item.subtotal, vCurrency, displayCurrency)
-              const shownCurrencyLabel = displayCurrency === 'BOTH' ? vCurrency : displayCurrency
-              const stripeCls = idx % 2 === 0 ? 'border-indigo-200 bg-indigo-50/30' : 'border-teal-200 bg-teal-50/30'
-              return (
-                <div key={idx} className={`p-4 space-y-3 rounded-2xl border-2 ${stripeCls}`}>
-                  <div className="flex items-start justify-between gap-2">
-                    <input
-                      value={item.productName}
-                      onChange={e => setProductName(idx, e.target.value)}
-                      className="font-bold text-gray-800 bg-transparent border-b border-dashed border-gray-300 focus:outline-none focus:border-indigo-400 flex-1 min-w-0 py-0.5"
-                    />
-                    <div className="flex items-center gap-1 shrink-0">
-                      {!item.isCustom && item.productId && (
-                        <button onClick={() => goToProduct(item)} title="ទៅកាន់ផលិតផលនេះ — បន្ថែមទំហំ/ប្រភេទផ្សេងទៀត"
-                          className="flex items-center gap-1 text-[11px] font-semibold text-indigo-500 hover:text-white hover:bg-indigo-500 border border-indigo-200 hover:border-indigo-500 rounded-lg px-2 py-1 transition-colors">
-                          ↗ ទំហំផ្សេង
-                        </button>
-                      )}
-                      <button onClick={() => removeItem(idx)} className="text-red-400 hover:text-red-600 text-xl font-bold leading-none px-1">×</button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    {item.isCustom && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-600 font-semibold">ផ្ទាល់ខ្លួន</span>
-                    )}
-                    {item.isSheetMetal && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-700 font-semibold">📏 លក់តាមម៉ែត្រ</span>
-                    )}
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded font-semibold ${vCurrency === 'USD' ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
-                      {vCurrency === 'USD' ? '$' : '៛'}
-                    </span>
-                    {!item.isCustom && (
-                      <span className="text-xl text-gray-400">
-                        {item.unitValue}{item.unit}{item.brand?` · ${item.brand}`:''}
-                        <span className="ml-1.5 font-mono text-gray-300">({item.sku})</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {item.isSheetMetal ? (
-                    // ── Sheet-metal line: read-only list of length entries
-                    //    ("segments") instead of the normal qty/price row.
-                    //    Each entry can be removed on its own; removing the
-                    //    last one removes the whole cart line. ──
-                    <div className="space-y-1.5">
-                      {item.segments.map((seg, si) => (
-                        <div key={si} className="flex justify-between items-center text-xs bg-white/70 rounded-lg px-2.5 py-1.5 border border-gray-200">
-                          <span className="text-gray-700">
-                            {seg.length} × {seg.qty} {seg.typeLabel}
-                            {seg.type === 'curved' ? ` (ចោលចុង ${seg.extra1}, កោង ${seg.extra2})` : ''}
-                          </span>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="font-semibold text-green-600">
-                              {vCurrency === 'USD' ? fmtUSD(seg.subtotal) : fmtKHR(seg.subtotal)}
-                            </span>
-                            <button onClick={() => removeSheetSegment(idx, si)} className="text-red-400 hover:text-red-600 font-bold leading-none">×</button>
-                          </div>
-                        </div>
-                      ))}
-                      <div className="flex justify-between items-center pt-1.5 border-t border-gray-200 text-sm">
-                        <span className="text-gray-500">
-                          {vCurrency === 'USD' ? fmtUSD(item.unitPrice) : fmtKHR(item.unitPrice)}/m × សរុប:
-                        </span>
-                        <span className="text-base font-bold text-green-600">
-                          {shownCurrencyLabel === 'USD' ? fmtUSD(shownSubtotal) : fmtKHR(shownSubtotal)}
-                        </span>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      {/* Variant switch combo box — bigger box + bigger font */}
-                      {!item.isCustom && item.variantOptions?.length > 0 && (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="text-xs text-gray-400 shrink-0">🔀 ប្តូរប្រភេទ:</span>
-                          <select
-                            value={item.variantId}
-                            onChange={e => switchVariant(idx, e.target.value)}
-                            className="flex-1 min-w-0 text-sm sm:text-base font-medium border-2 border-gray-200 rounded-xl px-3 py-2.5 bg-white focus:outline-none focus:border-indigo-400"
-                          >
-                            {item.variantOptions.map(v => {
-                              const vPrice = getTiers(v)[0]?.price ?? v.price ?? 0
-                              return (
-                                <option key={v._id} value={v._id}>
-                                  {v.unitValue}{v.unit}{v.brand?` · ${v.brand}`:''} — {(v.currency === 'USD' ? fmtUSD : fmtKHR)(vPrice)}
-                                </option>
-                              )
-                            })}
-                          </select>
-                        </div>
-                      )}
-                      {!item.isCustom && item.tiers?.length > 1 && (
-                        <div>
-                          <p className="text-xs text-gray-500 mb-1.5 font-medium">ជ្រើសប្រភេទតម្លៃ:</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {item.tiers.map((t, ti) => (
-                              <button key={ti} onClick={() => applyTier(idx, t)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${item.priceType===t.type&&item.unitPrice===t.price?'bg-indigo-600 text-white border-indigo-600':'bg-white text-gray-600 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50'}`}>
-                                {t.label} — {vCurrency === 'USD' ? fmtUSD(t.price) : fmtKHR(t.price)}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      <div className="flex items-center gap-2 bg-gray-50 rounded-xl p-2.5">
-                        <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden bg-white">
-                          <button onClick={() => setQty(idx, item.qty-1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 font-bold text-lg">−</button>
-                          <input type="number" min="1" value={item.qty} onChange={e => setQty(idx, e.target.value)} className="w-12 text-center text-sm font-semibold py-1 border-x border-gray-200 focus:outline-none"/>
-                          <button onClick={() => setQty(idx, item.qty+1)} className="w-8 h-8 flex items-center justify-center text-gray-600 hover:bg-gray-100 font-bold text-lg">+</button>
-                        </div>
-                        <span className="text-gray-400 font-bold">×</span>
-                        <div className="flex-1 relative">
-                          <input type="number" min="0" value={item.unitPrice} onChange={e => setPrice(idx, e.target.value)} className="w-full border-2 border-gray-200 rounded-lg text-sm text-right pr-6 pl-2 py-1.5 font-semibold focus:outline-none focus:border-indigo-400 bg-white"/>
-                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">{vCurrency === 'USD' ? '$' : '៛'}</span>
-                        </div>
-                        <span className="text-gray-400 font-bold">=</span>
-                        <div className="text-right min-w-[90px]">
-                          <p className="text-base font-bold text-green-600">
-                            {shownCurrencyLabel === 'USD' ? fmtUSD(shownSubtotal) : fmtKHR(shownSubtotal)}
-                          </p>
-                          {displayCurrency !== 'BOTH' && vCurrency !== displayCurrency && (
-                            <p className="text-[10px] text-gray-400">({vCurrency === 'USD' ? fmtUSD(item.subtotal) : fmtKHR(item.subtotal)})</p>
-                          )}
-                        </div>
-                      </div>
-                    </>
-                  )}
-                  {!item.isCustom && item.qty > item.stock && (
-                    <p className="text-xs text-red-500 bg-red-50 rounded-lg px-3 py-1.5">⚠️ ស្ទុំមានតែ {item.stock}</p>
-                  )}
-                </div>
-              )
-            })}
+            ) : cart.map((item, idx) => (
+              <CartItem key={idx} item={item} idx={idx}
+                displayCurrency={displayCurrency} toDisplay={toDisplay} getTiers={getTiers}
+                onName={setProductName} onQty={setQty} onPrice={setPrice}
+                onTier={applyTier} onVariant={switchVariant} onRemove={removeItem}
+                onMore={i => goToProduct(cart[i])} onRemoveSegment={removeSheetSegment} />
+            ))}
           </div>
 
           <div className="p-5 border-t border-gray-100 space-y-4">
